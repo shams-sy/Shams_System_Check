@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shams System Check - Disk Space Monitor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .disk-info {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .info-value {
+            color: #333;
+        }
+        
+        .refresh-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+            display: block;
+            margin: 20px auto;
+        }
+        
+        .refresh-btn:hover {
+            background-color: #45a049;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .error {
+            color: #f44336;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 20px;
+            background-color: #4CAF50;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Shams System Check - Disk Space Monitor</h1>
+        <p style="text-align: center;">Monitor the remaining space on drive D</p>
+        
+        <div id="diskInfo" class="disk-info">
+            <div class="loading">Click "Check Disk Space" to get started...</div>
+        </div>
+        
+        <button class="refresh-btn" onclick="getDiskSpace()">Check Disk Space</button>
+    </div>
+
+    <script>
+        async function getDiskSpace() {
+            const diskInfoDiv = document.getElementById('diskInfo');
+            diskInfoDiv.innerHTML = '<div class="loading">Checking disk space...</div>';
+            
+            try {
+                const response = await fetch('/api/disk-space');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayDiskInfo(data);
+                } else {
+                    diskInfoDiv.innerHTML = `<div class="error">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                diskInfoDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+        
+        function displayDiskInfo(data) {
+            const diskInfoDiv = document.getElementById('diskInfo');
+            
+            // Calculate usage percentage
+            const total = data.total_gb;
+            const free = data.free_gb;
+            const used = total - free;
+            const percentUsed = ((used / total) * 100).toFixed(2);
+            const percentFree = 100 - percentUsed;
+            
+            diskInfoDiv.innerHTML = `
+                <div class="info-item">
+                    <span class="info-label">Drive:</span>
+                    <span class="info-value">${data.drive}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Total Space:</span>
+                    <span class="info-value">${data.total_gb.toFixed(2)} GB</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Used Space:</span>
+                    <span class="info-value">${used.toFixed(2)} GB (${percentUsed}%)</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Free Space:</span>
+                    <span class="info-value">${free.toFixed(2)} GB (${percentFree}%)</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${percentUsed}%"></div>
+                </div>
+                <div style="text-align: center; font-size: 14px; color: #666;">
+                    Used: ${used.toFixed(2)} GB | Free: ${free.toFixed(2)} GB
+                </div>
+            `;
+        }
+        
+        // Get disk space on page load
+        window.onload = getDiskSpace;
+    </script>
+</body>
+</html>
